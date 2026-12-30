@@ -74,6 +74,7 @@ water_draw(water);
 
 - With `water_prepare` your own scene is drawn up to two more times, for the mirror and for what lies in the water. That often costs more than the water.
 - The phones drew 1280 x 720 too, for one short test. Their own screens have more pixels, and a phone that gets warm is slower.
+- Speed in a browser was not measured: the browser tests drew in software. Without a graphics card a browser is far too slow for this.
 - Games compiled with YYC were not measured. They run GML faster.
 
 ## Results of the tests
@@ -82,7 +83,7 @@ The demo tests itself: wrong input, waves as high as asked, the same at 30 and 6
 
 | Where | Result |
 |---|---|
-| Windows PC, Intel HD 630 | 1,611 of 1,611 checks pass. In one of 9 runs the demo crashed at its start (0xC0000094). It never happened again, and the cause is unknown |
+| Windows PC, Intel HD 630 | 1,611 of 1,611 checks pass. In one of 12 runs the demo crashed at its start (0xC0000094). It never happened again, and the cause is unknown |
 | macOS, Mac mini M1 | 1,611 of 1,611 checks pass |
 | Linux, Ubuntu 24.04 in a virtual machine | 1,611 of 1,611 checks pass. VMware's virtual graphics card showed an old picture of what lies in the water; on that card GMWater now makes this picture new each time |
 | HTML5, Microsoft Edge without a graphics card (drawn in software) | 1,611 of 1,611 checks pass |
