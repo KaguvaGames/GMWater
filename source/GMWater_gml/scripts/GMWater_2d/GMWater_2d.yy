@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"GMWater_2d",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"GMWater_2d",
+  "parent":{"name":"GMWater","path":"folders/GMWater.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

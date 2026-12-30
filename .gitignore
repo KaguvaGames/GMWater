@@ -1,0 +1,6 @@
+# what builds and tests leave behind
+output/
+_work/
+__pycache__/
+*.pyc
+.DS_Store

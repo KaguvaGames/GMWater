@@ -1,0 +1,14 @@
+Other people's work in this repository.
+
+Nothing of it is in the scripts and shaders of GMWater that you copy into your game (GMWater, GMWater_draw, GMWater_river,
+GMWater_2d and the shaders shd_water...): your game needs only the line of the LICENSE file.
+
+Only the demo uses:
+
+1. Noto Sans, https://github.com/notofonts/latin-greek-cyrillic
+   Copyright 2022 The Noto Project Authors. SIL Open Font License, Version 1.1: tools/assets/OFL.txt
+   The demo's texts are drawn with it (font fnt_demo, tools/assets/notosans-regular.ttf).
+
+The ways to do these things are well known, and all code here was written for GMWater: waves after F. J. Gerstner (1802), their
+heights after the spectrum of W. J. Pierson and L. Moskowitz (1964), grids around the camera as in "Geometry Clipmaps"
+(F. Losasso and H. Hoppe, 2004), and near planes that lie on the water as described by E. Lengyel (2005).

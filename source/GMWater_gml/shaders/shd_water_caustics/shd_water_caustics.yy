@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_water_caustics",
+  "name":"shd_water_caustics",
+  "parent":{"name":"GMWater","path":"folders/GMWater.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}

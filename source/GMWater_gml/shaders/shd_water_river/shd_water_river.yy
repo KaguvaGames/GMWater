@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_water_river",
+  "name":"shd_water_river",
+  "parent":{"name":"GMWater","path":"folders/GMWater.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}

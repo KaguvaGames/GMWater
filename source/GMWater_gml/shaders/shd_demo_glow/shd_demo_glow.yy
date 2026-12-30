@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_demo_glow",
+  "name":"shd_demo_glow",
+  "parent":{"name":"Demo","path":"folders/Demo.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}
