@@ -1,6 +1,8 @@
 // The demo's frame: a menu, one page at a time, its buttons, and what the unattended runs need. The pages are in the other scr_demo scripts.
 //   GMWATER_AUTOTEST=1   the self-test, then a picture of every page. Also the argument -autotest, or ?autotest=1 in a browser
 //   GMWATER_SHOW=<page>  a film of that page: 30 pictures for each second in the folder "gmwater_show" (GMWATER_QUICK=1: only a few)
+//                        GMWATER_FPS=60 takes twice as many, GMWATER_FINE=1 draws them twice as large and makes them smaller (smooth edges), GMWATER_TAKE=<name> is another camera.
+//                        The fine ones are plain bytes, 1920 x 1080 RGBA: ffmpeg -f image2 -c:v rawvideo -pixel_format rgba -video_size 1920x1080 -i %04d.raw
 //   GMWATER_PAGE=<page>  opens that page, not the menu
 
 #macro DEMO_W 1280
@@ -30,10 +32,10 @@ function demo_switch(name) {
 function demo_begin() {
     var D = {
         page: undefined, name: "", pages: demo_pages(), buttons: [], sliders: [], mx: 0, my: 0, pressed: false, held: false, released: false, grabbed: -1, over_ui: false,
-        testing: demo_switch("autotest") != "", film: demo_switch("show"), quick: demo_switch("quick") != "", frames: 0, seconds: 0, ms: 16.7, dt: 0, quiet: false, shots: -1, shot_wait: 0, flat_view: undefined, flat_projection: undefined
+        testing: demo_switch("autotest") != "", film: demo_switch("show"), take: demo_switch("take"), fine: demo_switch("fine") != "", every: demo_switch("fps") == "60" ? 1 : 2, small: -1, bytes: -1, quick: demo_switch("quick") != "", frames: 0, seconds: 0, ms: 16.7, dt: 0, quiet: false, shots: -1, shot_wait: 0, flat_view: undefined, flat_projection: undefined
     };
     global.demo = D;
-    if (D.testing && os_browser == browser_not_a_browser) exception_unhandled_handler(function(e) {
+    if ((D.testing || D.film != "") && os_browser == browser_not_a_browser) exception_unhandled_handler(function(e) {
         // write it down and stop, instead of a window that waits for somebody
         test_log("RESULT=FAIL " + e.longMessage);
         return 1;
@@ -43,7 +45,7 @@ function demo_begin() {
     draw_set_font(fnt_demo);
     gpu_set_tex_filter(true);
     if (D.film != "") {
-        surface_resize(application_surface, 1920, 1080);
+        surface_resize(application_surface, D.fine ? 3840 : 1920, D.fine ? 2160 : 1080);
         demo_open(D.film);
     }
     else if (D.testing) test_begin();
@@ -70,7 +72,7 @@ function demo_open(name) {
         return;
     }
     for (i = 0; i < array_length(D.pages); i++) {
-        demo_button(640 - 250, 190 + i * 62, 500, D.pages[i].title, method({ page: D.pages[i].name }, function() { demo_open(page); }));
+        demo_button(640 + ((i mod 2) * 2 - 1) * 245 - 230, 190 + (i div 2) * 66, 460, D.pages[i].title, method({ page: D.pages[i].name }, function() { demo_open(page); }));
     }
 }
 
@@ -140,16 +142,35 @@ function demo_draw() {
     var D = global.demo;
     D.flat_view = matrix_get(matrix_view);
     D.flat_projection = matrix_get(matrix_projection);
+    var every = D.quick ? 90 : D.every;
+    if (D.film != "" && (D.frames + 1) mod every != 0) { D.frames++; return; }     // no picture of this moment is kept
     if (is_struct(D.page)) D.page.draw();
     else draw_clear(#10202c);
     D.frames++;
     if (D.film != "") {
-        var every = D.quick ? 90 : 2;
         if (D.page.film_captions) {
             demo_flat();
             D.page.gui();
         }
-        if (D.frames mod every == 0) surface_save(application_surface, "gmwater_show/" + string_replace_all(string_format(D.frames div 2 - 1, 4, 0), " ", "0") + ".png");
+        var s = application_surface;
+        if (D.fine) {
+            if (!surface_exists(D.small)) D.small = surface_create(1920, 1080);
+            surface_set_target(D.small);
+            gpu_push_state();
+            gpu_set_ztestenable(false); gpu_set_blendenable(false); gpu_set_cullmode(cull_noculling); gpu_set_tex_filter(true);
+            draw_surface_stretched(application_surface, 0, 0, 1920, 1080);
+            gpu_pop_state();
+            surface_reset_target();
+            s = D.small;
+        }
+        var file = "gmwater_show/" + string_replace_all(string_format(D.frames div every - 1, 4, 0), " ", "0");
+        if (D.fine) {
+            // the plain bytes: far faster than a PNG
+            if (D.bytes < 0) D.bytes = buffer_create(1920 * 1080 * 4, buffer_fixed, 1);
+            buffer_get_surface(D.bytes, s, 0);
+            buffer_save(D.bytes, file + ".raw");
+        }
+        else surface_save(s, file + ".png");
         if (D.frames >= D.page.film_seconds * 60) game_end();
         return;
     }

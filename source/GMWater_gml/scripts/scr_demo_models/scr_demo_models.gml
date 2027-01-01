@@ -304,11 +304,11 @@ function demo_palm(b, x, y, z, tall, bend, turn, D) {
     for (i = 0; i < 4; i++) demo_ball(b, tx + dcos(i * 90) * 0.2, ty + dsin(i * 90) * 0.2, tz - 0.22, 0.17, 0.2, #6a4a24);
 }
 
-function demo_ball(b, x, y, z, r, rz, colour, kind = 0, rough = 0, sides = 8) {
+function demo_ball(b, x, y, z, r, rz, colour, kind = 0, rough = 0, sides = 8, number = 0) {
     demo_patch(b, sides, max(4, sides div 2), method({ x: x, y: y, z: z, r: r, rz: rz, rough: rough }, function(u, v) {
         var a = u * 360, e = v * 180 - 90, c = dcos(e), k = 1 + (demo_noise(x * 3 + dcos(a) * c * 2 + 90, y * 3 + dsin(a) * c * 2 + dsin(e) * 2 + 90) - 0.5) * rough;
         return [x + dcos(a) * c * r * k, y + dsin(a) * c * r * k, z + dsin(e) * rz * k];
-    }), colour, kind);
+    }), colour, kind, number);
 }
 
 /// Everything that stands still on the island and in the lagoon.

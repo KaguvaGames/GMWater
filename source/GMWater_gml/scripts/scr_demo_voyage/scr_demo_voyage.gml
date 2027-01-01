@@ -66,6 +66,27 @@ function PageVoyage() : DemoPage() constructor {
 
     /// the film's camera: time, angle round the ship, distance, height, what it looks at (along the ship, height), field of view
     keys = [[0, 150, 40, 4.5, 2, 6, 46], [4, 172, 36, 4.2, 2, 6, 46], [8.5, 200, 40, 7, 2, 6, 48], [12, 214, 50, 13, 7, 5, 50], [16, 236, 46, 10, 6, 5, 50], [19.5, 262, 34, 5.0, 2, 4, 52], [22, 276, 22, 0.9, 1, 1.2, 56], [23.6, 284, 17, -1.7, 0.5, -0.8, 60], [28, 306, 15, -3.1, 0.5, 0.5, 64], [30, 316, 15, -3.2, 0.5, 0.9, 64]];
+    // other cameras for single films: the weather stays, the ship begins elsewhere
+    take = film ? global.demo.take : "";
+    absolute = false;
+    if (take == "storm") {
+        film_seconds = 10; ship.x = -285;
+        keys = [[0, 24, 33, 2.2, 3, 7, 50], [3, 40, 30, 2.6, 3, 6.5, 50], [6.5, 72, 27, 4.0, 3, 6, 52], [10, 112, 30, 6.5, 2, 6, 52], [12, 130, 32, 7, 2, 6, 52]];
+        repeat (240) water_update(water, 1 / 60);
+    }
+    if (take == "lagoon") {
+        film_seconds = 10; ship.x = -172; calm = 1;
+        keys = [[0, 150, 46, 26, 6, 1, 50], [4, 176, 42, 20, 5, 2, 50], [10, 214, 36, 9, 3, 5, 52], [12, 222, 35, 8, 3, 5, 52]];
+    }
+    if (take == "dive") {
+        film_seconds = 11; ship.x = -117; calm = 1;
+        keys = [[0, 322, 13.5, -3.3, 1.5, -1.2, 66], [3.5, 300, 14, -3.1, 1, -0.6, 66], [7, 276, 16.5, -2.2, 0.5, 0.2, 62], [8.8, 266, 19, -0.3, 1, 1.5, 58], [10, 262, 22, 1.8, 2, 4, 54], [12, 256, 27, 4.0, 2, 6, 52]];
+    }
+    if (take == "beach") {
+        // along the edge of the island, low over the water that runs up the sand
+        film_seconds = 10; ship.x = -128; calm = 1; absolute = true;
+        keys = [[0, -74, -22, 2.0, -34, 3, 55], [5, -70, -6, 1.5, -46, 16, 55], [10, -72, 10, 1.9, -60, 40, 54], [12, -73, 14, 2.0, -64, 46, 54]];
+    }
     static key_at = function(time) {
         var k = 0, n = array_length(keys), r = [], i, a, b, c, d, s;
         while (k < n - 2 && keys[k + 1][0] <= time) k++;
@@ -83,7 +104,8 @@ function PageVoyage() : DemoPage() constructor {
 
     static step = function(dt) {
         t += dt;
-        if (film) calm = smooth(8.2, 14.5, t);
+        if (take != "") calm = take == "storm" ? 0 : 1;
+        else if (film) calm = smooth(8.2, 14.5, t);
         else calm = lerp(calm, calm_to, 1 - exp(-dt * 0.6));
         var k = calm, late = smooth(0.45, 1, k), i, p;
         // weather
@@ -142,6 +164,7 @@ function PageVoyage() : DemoPage() constructor {
             eye = [ship.x + dcos(q[1]) * q[2], ship.y + dsin(q[1]) * q[2], q[3]];
             at = [ship.x + q[4], ship.y, q[5] + ship.z * 0.45];
             fov = q[6];
+            if (absolute) { eye = [q[1], q[2], q[3]]; at = [q[4], q[5], 1.4]; }
         }
         else {
             var D = global.demo;

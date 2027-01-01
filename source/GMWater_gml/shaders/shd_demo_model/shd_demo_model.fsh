@@ -1,4 +1,5 @@
-// The demo's models. Kinds: 0 painted, 1 planks, 2 sails, 3 gives light, 4 ground, 5 leaves, 6 fish, 7 coral and rock.
+// The demo's models. Kinds: 0 painted, 1 planks, 2 sails, 3 gives light, 4 ground, 5 leaves, 6 fish, 7 coral, 8 rock (its number: how clear its layers are), 9 smooth and
+// shiny, 10 a painted wall.
 precision highp float;
 varying vec3 v_world;
 varying vec3 v_normal;
@@ -39,6 +40,19 @@ float lit_at(vec2 at, float z)
     vec4 c = texture2D(u_shadow_map, at);
     return step(z, dot(c.rgb, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) + 0.0012);
 }
+// The grain of stone at a place: large, middle and fine, times part; its slope is added to slope.
+vec3 stone(vec2 on, float close, inout vec2 slope, float part)
+{
+    float large = soft(on * 0.55);
+    float mid = soft(on * 1.9 + 7.0);
+    float fine = soft(on * 6.5 + 3.0);
+    float e = 0.13;
+    vec2 a = vec2(soft((on + vec2(e, 0.0)) * 1.9 + 7.0) - mid, soft((on + vec2(0.0, e)) * 1.9 + 7.0) - mid) * 2.6;
+    vec2 b = vec2(soft((on + vec2(e * 0.3, 0.0)) * 6.5 + 3.0) - fine, soft((on + vec2(0.0, e * 0.3)) * 6.5 + 3.0) - fine) * 1.3;
+    slope += (a + b * close) * part;
+    return vec3(large, mid, fine) * part;
+}
+
 void main()
 {
     vec3 n = normalize(v_normal);
@@ -79,9 +93,44 @@ void main()
         paint *= mix(1.0, 0.72, (1.0 - smoothstep(0.0, 0.5, abs(v_world.z - u_water.x - 0.15))) * 0.8);
     }
     if (kind == 7.0) paint *= 0.70 + 0.5 * soft(v_local.xy * 5.0 + v_local.z * 3.0);
+    if (kind == 8.0)
+    {
+        // cracks and grain; layers of stone with their own colours
+        vec3 w = v_world;
+        float up = abs(n.z);
+        // the side and the top are looked up on their own and then mixed (mixing the places instead would draw rings)
+        float flat_part = smoothstep(0.5, 0.8, up);
+        float close = clamp(1.5 - away * 0.018, 0.0, 1.0);
+        vec2 slope = vec2(0.0);
+        vec3 grain = vec3(0.0);
+        if (flat_part < 0.999) grain += stone(vec2(w.x + w.y * 0.8, w.z * 1.5), close, slope, 1.0 - flat_part);
+        if (flat_part > 0.001) grain += stone(w.xy, close, slope, flat_part);
+        float large = grain.x;
+        float mid = grain.y;
+        float fine = grain.z;
+        vec3 side = normalize(vec3(-n.y, n.x, 0.001));
+        vec3 rise = mix(vec3(0.0, 0.0, 1.0), vec3(0.0, 1.0, 0.0), smoothstep(0.5, 0.8, up));
+        side = mix(side, vec3(1.0, 0.0, 0.0), smoothstep(0.5, 0.8, up));
+        n = normalize(n - side * slope.x - rise * slope.y);
+        paint *= 0.55 + 0.35 * large + 0.35 * mid + 0.22 * fine;
+        float layer = w.z * 0.85 + large * 1.3 + soft(w.xy * 0.06) * 3.0;
+        float which = dice(vec2(floor(layer), 5.0));
+        float next = dice(vec2(floor(layer) + 1.0, 5.0));
+        which = mix(which, next, smoothstep(0.82, 1.0, fract(layer)));
+        vec3 band = mix(vec3(0.62, 0.50, 0.50), vec3(1.34, 1.24, 1.10), which);
+        band *= 0.94 + 0.10 * soft(vec2(layer * 4.0, 2.0));
+        paint *= mix(vec3(1.0), band, v_kind.y * (1.0 - 0.7 * smoothstep(0.6, 0.9, up)));
+        // dark and wet near the water
+        float low = 1.0 - smoothstep(0.6, 3.8, w.z - u_water.x + (mid - 0.5) * 2.5);
+        paint *= mix(1.0, 0.50, low);
+        shine = 0.05 + low * 0.9 + u_haze.z * 0.35;
+    }
+    if (kind == 9.0 && dot(n, look) > 0.0) n = -n;
+    if (kind == 10.0) paint *= 0.86 + 0.16 * soft(vec2(v_world.x + v_world.y, v_world.z * 0.35) * 2.2) + 0.06 * soft(v_world.xz * 9.0 + v_world.y * 9.0);
     if (kind == 6.0) { shine = 0.9; paint *= 0.75 + 0.45 * smoothstep(-0.1, 0.15, v_local.z); }
-    paint *= mix(1.0, 0.72, u_haze.z * step(kind, 1.5));
-    shine += u_haze.z * 0.5 * step(kind, 1.5);
+    float board = step(kind, 1.5);
+    paint *= mix(1.0, 0.72, u_haze.z * board);
+    shine += u_haze.z * 0.5 * board;
 
     // is something between here and the sun
     float lit = 1.0;
@@ -92,7 +141,7 @@ void main()
         {
             vec2 at = vec2(s.x * 0.5 + 0.5, s.y * 0.5 * u_shade.z + 0.5);
             float t = u_shade.y;
-            float z = s.z - 0.0010;
+            float z = s.z - 0.0010 * (kind == 8.0 ? 3.5 : 1.0);
             lit = (lit_at(at + vec2(-0.7, -0.3) * t, z) + lit_at(at + vec2(0.3, -0.7) * t, z) + lit_at(at + vec2(0.7, 0.3) * t, z) + lit_at(at + vec2(-0.3, 0.7) * t, z) + lit_at(at, z)) * 0.2;
         }
     }
@@ -102,6 +151,10 @@ void main()
     float behind = max(dot(-n, u_sun), 0.0) * thin;
     vec3 around = mix(u_horizon * 0.85, u_zenith, n.z * 0.5 + 0.5) * (0.46 + 0.16 * n.z);
     vec3 light = around + u_sun_colour * (sun + behind) * lit;
+    // light goes a little way into it: the side in shadow stays warm
+    // walls of stone light each other up
+    if (kind == 8.0) light += u_sun_colour * vec3(0.30, 0.21, 0.15) * v_kind.y * (0.75 + 0.25 * n.z);
+    if (kind == 9.0) light = mix(light, vec3(dot(light, vec3(0.34))), 0.55) * 1.12 + u_sun_colour * (0.16 + 0.14 * dot(n, u_sun));
     light += u_sun_colour * u_haze.w * 0.0 + vec3(0.75, 0.82, 1.0) * u_haze.w * max(0.25, dot(n, normalize(vec3(-0.6, 0.4, 0.7))));
     vec3 lamp = u_lamp.xyz - v_world;
     float far = dot(lamp, lamp);
@@ -113,6 +166,14 @@ void main()
     vec3 h = normalize(u_sun - look);
     colour += u_sun_colour * pow(max(dot(n, h), 0.0), 40.0) * shine * lit * (1.0 - wet);
     if (kind == 6.0) colour += (u_horizon + u_sun_colour * lines) * 0.35 * pow(1.0 - abs(dot(n, look)), 2.0);
+    if (kind == 9.0)
+    {
+        // the sky in it, and a small bright sun
+        vec3 back = reflect(look, n);
+        float f = 0.04 + 0.55 * pow(1.0 - max(-dot(n, look), 0.0), 4.0);
+        colour = mix(colour, mix(u_horizon * 1.05, u_zenith, clamp(back.z, 0.0, 1.0)) * (0.55 + 0.45 * step(0.0, back.z)), f);
+        colour += u_sun_colour * pow(max(dot(n, h), 0.0), 220.0) * 1.5 * lit * (1.0 - wet);
+    }
     if (kind == 3.0) colour = v_colour.rgb * v_kind.y;
 
     float path = max(deep, 0.0) * 0.55;
